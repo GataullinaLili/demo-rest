@@ -1,39 +1,102 @@
 package edu.rutmiit.demo.demorest.storage;
 
-import edu.rutmiit.demo.booksapicontract.dto.AuthorResponse;
-import edu.rutmiit.demo.booksapicontract.dto.BookResponse;
-import jakarta.annotation.PostConstruct;
+import edu.rutmiit.demo.demorest.exception.ResourceNotFoundException;
+import edu.rutmiit.demo.demorest.model.Medicament;
+import edu.rutmiit.demo.demorest.model.Manufacturer;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 @Component
 public class InMemoryStorage {
-    public final Map<Long, AuthorResponse> authors = new ConcurrentHashMap<>();
-    public final Map<Long, BookResponse> books = new ConcurrentHashMap<>();
 
-    public final AtomicLong authorSequence = new AtomicLong(0);
-    public final AtomicLong bookSequence = new AtomicLong(0);
+    private static final Map<Long, Medicament> medicaments = new HashMap<>();
+    private static final Map<Long, Manufacturer> manufacturers = new HashMap<>();
+    private static final AtomicLong medicamentIdCounter = new AtomicLong(1);
+    private static final AtomicLong manufacturerIdCounter = new AtomicLong(1);
 
-    @PostConstruct
-    public void init() {
-        // Создаем несколько авторов
-        AuthorResponse author1 = new AuthorResponse(authorSequence.incrementAndGet(), "Лев", "Толстой");
-        AuthorResponse author2 = new AuthorResponse(authorSequence.incrementAndGet(), "Федор", "Достоевский");
-        authors.put(author1.getId(), author1);
-        authors.put(author2.getId(), author2);
+    static {
+        // Initialize with sample data
+        Manufacturer pfizer = new Manufacturer(manufacturerIdCounter.getAndIncrement(),
+                "Pfizer", "USA", new BigDecimal("25.50"));
+        Manufacturer novartis = new Manufacturer(manufacturerIdCounter.getAndIncrement(),
+                "Novartis", "Switzerland", new BigDecimal("18.75"));
 
-        // Создаем несколько книг
-        long bookId1 = bookSequence.incrementAndGet();
-        books.put(bookId1, new BookResponse(bookId1, "Война и мир", "978-5-389-06259-8", author1, LocalDateTime.now()));
+        manufacturers.put(pfizer.getId(), pfizer);
+        manufacturers.put(novartis.getId(), novartis);
 
-        long bookId2 = bookSequence.incrementAndGet();
-        books.put(bookId2, new BookResponse(bookId2, "Преступление и наказание", "978-5-389-06259-9", author2, LocalDateTime.now()));
+        medicaments.put(medicamentIdCounter.getAndIncrement(),
+                new Medicament(medicamentIdCounter.get(), "Aspirin", "Acetylsalicylic acid",
+                        "PTN001", "BATCH-A-001", LocalDate.of(2025, 12, 31), pfizer.getId()));
+        medicaments.put(medicamentIdCounter.getAndIncrement(),
+                new Medicament(medicamentIdCounter.get(), "Ibuprofen", "Ibuprofen",
+                        "PTN002", "BATCH-B-001", LocalDate.of(2024, 6, 30), novartis.getId()));
+    }
 
-        long bookId3 = bookSequence.incrementAndGet();
-        books.put(bookId3, new BookResponse(bookId3, "Анна Каренина", "978-5-389-06259-7", author1, LocalDateTime.now()));
+    public static List<Medicament> getAllMedicaments() {
+        return new ArrayList<>(medicaments.values());
+    }
+
+    public static Medicament getMedicamentById(Long id) {
+        Medicament medicament = medicaments.get(id);
+        if (medicament == null) {
+            throw new ResourceNotFoundException("Medicament not found with id: " + id);
+        }
+        return medicament;
+    }
+
+    public static Medicament saveMedicament(Medicament medicament) {
+        if (medicament.getId() == null) {
+            medicament.setId(medicamentIdCounter.getAndIncrement());
+        }
+        medicaments.put(medicament.getId(), medicament);
+        return medicament;
+    }
+
+    public static void deleteMedicament(Long id) {
+        if (!medicaments.containsKey(id)) {
+            throw new ResourceNotFoundException("Medicament not found with id: " + id);
+        }
+        medicaments.remove(id);
+    }
+
+    public static List<Medicament> searchMedicaments(String query) {
+        String lowerQuery = query.toLowerCase();
+        return medicaments.values().stream()
+                .filter(m -> m.getName().toLowerCase().contains(lowerQuery) ||
+                        m.getMnn().toLowerCase().contains(lowerQuery) ||
+                        m.getPtn().toLowerCase().contains(lowerQuery))
+                .collect(Collectors.toList());
+    }
+
+    public static List<Manufacturer> getAllManufacturers() {
+        return new ArrayList<>(manufacturers.values());
+    }
+
+    public static Manufacturer getManufacturerById(Long id) {
+        Manufacturer manufacturer = manufacturers.get(id);
+        if (manufacturer == null) {
+            throw new ResourceNotFoundException("Manufacturer not found with id: " + id);
+        }
+        return manufacturer;
+    }
+
+    public static Manufacturer saveManufacturer(Manufacturer manufacturer) {
+        if (manufacturer.getId() == null) {
+            manufacturer.setId(manufacturerIdCounter.getAndIncrement());
+        }
+        manufacturers.put(manufacturer.getId(), manufacturer);
+        return manufacturer;
+    }
+
+    public static void deleteManufacturer(Long id) {
+        if (!manufacturers.containsKey(id)) {
+            throw new ResourceNotFoundException("Manufacturer not found with id: " + id);
+        }
+        manufacturers.remove(id);
     }
 }

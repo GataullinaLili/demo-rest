@@ -13,7 +13,6 @@ import org.springframework.util.StringUtils;
 import java.io.IOException;
 import java.util.UUID;
 
-
 @Component
 @Order(1) // Устанавливаем высокий приоритет, чтобы фильтр сработал одним из первых
 // Что значит 1 - чем меньше число, тем выше приоритет, фильтр сработает раньше других фильтров,

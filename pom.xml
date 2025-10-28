@@ -84,10 +84,10 @@
         </dependency>
         <dependency>
             <groupId>edu.rut-miit.demo</groupId>
-            <artifactId>books-api</artifactId>
+            <artifactId>api-contract</artifactId>
             <version>1.8</version>
             <scope>system</scope>
-            <systemPath>${project.basedir}/lib/books-api-contract.jar</systemPath>
+            <systemPath>${project.basedir}/lib/med-api-contract.jar</systemPath>
         </dependency>
 
     </dependencies>
